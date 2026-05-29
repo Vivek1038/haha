@@ -1,0 +1,52 @@
+image:
+  repository: ghcr.io/chargemind/chargemind
+  tag: serve-0.1.0
+  pullPolicy: IfNotPresent
+
+llm:
+  enabled: true
+  image: ghcr.io/chargemind/chargemind-llm:0.1.0
+  model: meta-llama/Meta-Llama-3.1-8B-Instruct
+  resources:
+    limits:
+      nvidia.com/gpu: 1
+
+replicaCount: 3
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+  requests:
+    cpu: 250m
+    memory: 1Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: chargemind.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+env:
+  KAFKA_BOOTSTRAP_SERVERS: "kafka.bus.svc.cluster.local:9092"
+  MLFLOW_TRACKING_URI: "http://mlflow.ml.svc.cluster.local:5000"
+  REDIS_URL: "redis://redis.cache.svc.cluster.local:6379/0"
+  CHARGEMIND_MODE: "canary"          # one of: shadow, canary, prod
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 30
+  targetCPUUtilizationPercentage: 70
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 30s

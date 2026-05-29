@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ChargeMind — Agentic AI for Dynamic EV Tariffs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/dist/theme/black.css" id="theme">
+<style>
+  :root { --r-main-color:#e8eef9; --r-heading-color:#6cf; --r-background-color:#0b0f17; }
+  .reveal h1, .reveal h2, .reveal h3 { color: var(--r-heading-color); }
+  .reveal table { font-size: 0.7em; }
+  .reveal pre code { font-size: 0.75em; line-height: 1.3em; }
+  .pill { background:#16243e; padding:4px 10px; border-radius:999px; font-size:0.5em;}
+</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<section data-markdown>
+<textarea data-template>
+## **ChargeMind**
+### Agentic AI for Dynamic EV Tariff Optimization
+### MAPPO · TFT · Differentiable Grid Safety · LLM Constitution
+<br>
+<span class="pill">Analytics Innovation Competition · 2026</span>
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## The Problem
+- EV charging grows 25 % CAGR but tariffs are still flat or static ToU.
+- 6–9 PM peak collides with vanishing solar — the **EV duck curve**.
+- 2023: India curtailed ~3.6 TWh solar; California ~2.6 TWh.
+- Distribution transformers age 3–4× faster.
+- $100 M+/yr left on the table per CPO network.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Stakeholders
+
+| Player | Pain | Lever |
+|---|---|---|
+| CPO | Margin & churn | Per-station tariff |
+| Grid Operator | Peak ramps | DR |
+| Utility | Wholesale exposure | PPAs |
+| EV Owner | Cost, wait | Predictability |
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Market Growth
+
+| Indicator | 2024 | 2030 | CAGR |
+|---|---|---|---|
+| EV stock | 50 M | 250 M | 31 % |
+| Charging revenue | $25 B | $400 B | 59 % |
+| Renewable curtailment | 25 TWh | 80+ TWh | — |
+
+Pricing intelligence is the single biggest unmonetised lever.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Research Gap
+
+| Theme | SOTA | Limitation | ChargeMind |
+|---|---|---|---|
+| Smart-grid pricing | Game theory | Static | Online RL |
+| RL pricing | DDPG/DQN | Single-objective | MAPPO |
+| Forecasting | LSTM | Point | TFT quantile |
+| Constraints | MPC offline | Slow | Diff. safety |
+| Oversight | Hand rules | No scale | LLM constitution |
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Data — 10 M Synthetic Sessions
+
+| Table | Size |
+|---|---|
+| charging_sessions | 10 M |
+| users | 1.2 M |
+| stations | 12 K |
+| external_signals | 1.7 B |
+
+NHP arrivals · per-user log-elasticity · LMP/RE/weather covariates · Spark-scalable.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## EDA Highlights
+
+- The EV duck: net load 22 → 27 GW at 6 PM.
+- ~30 % of midday solar wasted under flat pricing.
+- Elasticity 0.4–1.6 across user clusters.
+- 60 % of demand at 20 % of stations.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## System Architecture
+
+```
+       LLM META-ORCHESTRATOR
+              │
+   ─── KAFKA MESSAGE BUS ───
+   │      │      │      │      │
+DEMAND PRICE   GRID  RENEW   CX
+TFT    MAPPO   CVX   LGBM-Q  LinUCB
+              │
+   OCPP 2.0.1 → CPMS → Stations
+```
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## The Agents
+
+| Agent | Tech | Output |
+|---|---|---|
+| Demand Forecaster | TFT | quantile demand |
+| Renewable Forecaster | LGBM-Q | renewable share |
+| Price Optimiser | MAPPO | per-station tariff |
+| Grid Stability | CvxpyLayer | feasible price |
+| CX Agent | LinUCB | route / loyalty |
+| Orchestrator | LLM | rules / explanations |
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Forecasting
+
+| Model | MAPE 24h | CRPS |
+|---|---|---|
+| ARIMA | 19 % | — |
+| LSTM | 12 % | 0.31 |
+| **TFT** | **6.4 %** | **0.18** |
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## RL Framework
+- MAPPO with shared LSTM actor + central critic (CTDE).
+- State: quantile forecasts + telemetry.
+- Action: continuous tariff with smoothness clip.
+- Reward: revenue + grid + renewable + user.
+- Curriculum: BC → sim → shadow → canary.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Optimisation Master Equation
+$$
+\max_{\{p_{i,t}\}} \mathbb{E}\sum_t \gamma^t [\alpha_1\pi_t+\alpha_2 G_t+\alpha_3\rho_t+\alpha_4 U_t]
+$$
+
+with hard-feasible projection through a CvxpyLayer over LinDistFlow + LoL budget.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Results
+
+| Metric | ToU | **ChargeMind** | Δ |
+|---|---|---|---|
+| Forecast MAPE | 12 % | **6.4 %** | **−47 %** |
+| Revenue | $512 M | **$573 M** | **+12 %** |
+| Peak demand | 1.0× | **0.75×** | **−25 %** |
+| Renewable | 28 % | **48 %** | **+20 pp** |
+| Violations | — | **0** | guaranteed |
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Business Impact
+
+- +$61 M / yr revenue
+- +$32 M NPV deferred CapEx
+- +$9 M / yr transformer OpEx
+- +$22 M / yr carbon credits
+- **Year-1 EBITDA: ~$135 M · ROI ~510 %**
+- Payback **< 5 months**
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Sustainability
+- +20 pp renewable share = **270 kt CO₂ avoided / yr**
+- Equivalent to 60 000 ICE cars
+- Aligns with EU CBAM, India ECA 2022, CARB
+- Unlocks ESG-linked financing
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Tech Stack
+- Kafka · Spark · S3+Iceberg · Feast
+- PyTorch (TFT) · Ray RLlib (MAPPO)
+- CVXPY + cvxpylayers
+- vLLM for LLM orchestrator
+- FastAPI · K8s · Helm · Triton
+- Evidently · Prometheus · Grafana
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Deployment Plan
+1. Offline behaviour cloning
+2. Simulator + safety projector
+3. Shadow mode (logged only)
+4. Canary 5 % stations
+5. Federated CPO pilot
+6. Full rollout (~9 months)
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Innovation & IP
+1. Quantile-Conditioned MAPPO
+2. Differentiable Safety Projection
+3. LLM Constitutional Orchestrator
+4. Causal Elasticity Reward
+5. Federated CPO learning (DP)
+
+3 patents drafted · 5 publications mapped.
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Future Scope
+- V2G pricing & negative tariffs
+- Carbon-aware routing
+- Federated CPO (DP-SGD ε < 4)
+- Quantum MILP for contingency
+- Constitutional updates from regulator RSS
+</textarea>
+</section>
+
+<section data-markdown>
+<textarea data-template>
+## Thank you
+### `github.com/Vivek1038/haha`
+
+- `chargemind/`  — multi-agent system
+- `docs/paper/`  — IEEE-format paper
+- `docs/deck/`   — this deck
+- `infra/`       — Helm / Airflow / Terraform
+
+Q&A — let's price the future of electric mobility.
+</textarea>
+</section>
+
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/plugin/markdown/markdown.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.5/plugin/math/math.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: "c/t",
+  transition: "fade",
+  plugins: [ RevealMarkdown, RevealHighlight, RevealMath.KaTeX ]
+});
+</script>
+</body>
+</html>

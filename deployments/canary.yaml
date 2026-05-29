@@ -1,0 +1,42 @@
+# Canary deployment — 5% of stations route through MAPPO with bounded Δp,
+# the other 95% remain on the ToU baseline. Promotion gated by Δrev, Δpeak,
+# violation-rate, and fairness Theil index over a rolling 24h window.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chargemind-canary
+  labels:
+    app: chargemind
+    mode: canary
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: chargemind, mode: canary }
+  template:
+    metadata:
+      labels: { app: chargemind, mode: canary }
+    spec:
+      containers:
+        - name: serve
+          image: ghcr.io/chargemind/chargemind:serve-0.1.0
+          env:
+            - name: CHARGEMIND_MODE
+              value: canary
+            - name: CHARGEMIND_TRAFFIC_PCT
+              value: "0.05"
+            - name: CHARGEMIND_MAX_PRICE_STEP
+              value: "0.05"
+          resources:
+            limits: { cpu: "2", memory: "4Gi" }
+---
+apiVersion: split.smi-spec.io/v1alpha4
+kind: TrafficSplit
+metadata:
+  name: chargemind-canary-split
+spec:
+  service: chargemind
+  backends:
+    - service: chargemind-prod
+      weight: 95
+    - service: chargemind-canary
+      weight: 5

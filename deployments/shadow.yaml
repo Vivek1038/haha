@@ -1,0 +1,27 @@
+# Shadow deployment — model receives traffic but its decisions are logged
+# only, never executed. Used during phase B (post-sim, pre-canary).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chargemind-shadow
+  labels:
+    app: chargemind
+    mode: shadow
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: chargemind, mode: shadow }
+  template:
+    metadata:
+      labels: { app: chargemind, mode: shadow }
+    spec:
+      containers:
+        - name: serve
+          image: ghcr.io/chargemind/chargemind:serve-0.1.0
+          env:
+            - name: CHARGEMIND_MODE
+              value: shadow
+            - name: SHADOW_LOG_TOPIC
+              value: chargemind.shadow.decisions
+          resources:
+            limits: { cpu: "1", memory: "2Gi" }
