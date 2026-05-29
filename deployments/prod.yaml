@@ -1,0 +1,38 @@
+# Production deployment — full rollout after canary success.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chargemind-prod
+  labels:
+    app: chargemind
+    mode: prod
+spec:
+  replicas: 12
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+  selector:
+    matchLabels: { app: chargemind, mode: prod }
+  template:
+    metadata:
+      labels: { app: chargemind, mode: prod }
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels: { app: chargemind, mode: prod }
+                topologyKey: topology.kubernetes.io/zone
+      containers:
+        - name: serve
+          image: ghcr.io/chargemind/chargemind:serve-0.1.0
+          env:
+            - name: CHARGEMIND_MODE
+              value: prod
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "2", memory: "4Gi" }
