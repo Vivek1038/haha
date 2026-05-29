@@ -1,0 +1,12 @@
+apiVersion: v2
+name: chargemind
+description: Helm chart for the ChargeMind agentic AI tariff platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: ChargeMind Team
+keywords:
+  - ev-charging
+  - reinforcement-learning
+  - smart-grid
