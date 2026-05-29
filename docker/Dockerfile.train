@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1.6
+# ChargeMind training image — used by Airflow / Argo retraining pipelines
+FROM python:3.11-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential git curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/chargemind
+COPY pyproject.toml README.md ./
+COPY chargemind ./chargemind
+COPY scripts ./scripts
+
+RUN pip install --upgrade pip \
+    && pip install ".[rl,forecast,safety,serve]"
+
+# ---- final stage ----
+FROM python:3.11-slim
+ENV PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=4 \
+    MKL_NUM_THREADS=4
+
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /opt/chargemind /opt/chargemind
+
+WORKDIR /opt/chargemind
+ENV PYTHONPATH=/opt/chargemind
+
+# Default entrypoint — overridden by Airflow / Argo with explicit args
+ENTRYPOINT ["python", "-m", "chargemind.cli"]
+CMD ["--help"]
